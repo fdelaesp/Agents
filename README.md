@@ -7,25 +7,35 @@ running everywhere.
 
 ## Quick start
 
-To install everything on a new machine or session:
+To reproduce my full Claude Code setup on a new machine:
 
-1. Open an **interactive** Claude Code session (terminal `claude`, or your
-   usual Claude Code chat interface — this only works where `/plugin` can
-   open its interactive panel).
-2. Paste the entire contents of [`install-everything-prompt.md`](install-everything-prompt.md)
-   as your first message.
+1. **Clone this repo** and run the restore script once — it copies my
+   `settings.json` (the plugin manifest + statusline + theme), `CLAUDE.md`,
+   and curated agents/commands/skills into `~/.claude/`, backing up anything
+   it would overwrite:
+   - Windows: `powershell -ExecutionPolicy Bypass -File claude-home\restore.ps1`
+   - mac/linux/Git Bash: `bash claude-home/restore.sh`
+2. **Open an interactive Claude Code session** (terminal `claude`, or the
+   desktop/web chat — this only works where `/plugin` can open its panel) and
+   paste [`install-everything-prompt.md`](install-everything-prompt.md) as your
+   first message to install the plugin marketplaces + plugins.
 
-Claude will run every `/plugin marketplace add` / `/plugin install` command
-itself, ask you for the API keys it needs (Firecrawl, Bright Data), install
-`everything-claude-code` last and flag any command/agent name collisions,
-then copy the curated skills/agents below into your live `~/.claude/`
-config. You only need to do this once per machine — plugins install with
-`scope: user`, so they persist across every future session automatically.
+The restored `settings.json` already lists every marketplace and enabled plugin
+in `extraKnownMarketplaces` / `enabledPlugins`, so recent Claude Code may
+auto-install them on launch — step 2 is the explicit fallback. Claude will run
+every `/plugin marketplace add` / `/plugin install`, ask for the API keys it
+needs (Firecrawl, Bright Data), install `everything-claude-code` last and flag
+name collisions. You only need to do this once per machine — plugins install
+with `scope: user`, so they persist across every future session automatically.
+
+**`claude-home/` is the source of truth for settings** — after changing my live
+`~/.claude` config, re-snapshot and commit so a second machine stays in sync.
 
 ## Contents
 
 | Path | What it is |
 |---|---|
+| [`claude-home/`](claude-home) | **Portable snapshot of my `~/.claude`** — `settings.json` (plugin manifest, statusline, theme), `CLAUDE.md`, `agents/`, `commands/`, `skills/`, plus `restore.ps1`/`restore.sh` to copy it onto a new machine. Source of truth for settings. |
 | [`install-everything-prompt.md`](install-everything-prompt.md) | Self-contained prompt — paste it into a fresh session to install everything below in one go. |
 | [`plugin-install-commands.md`](plugin-install-commands.md) | The same install commands as reference docs, with per-plugin notes on API keys and collisions. |
 | [`collected/scrapling-skill/`](collected/scrapling-skill) | Claude skill for web scraping via [Scrapling](https://github.com/D4Vinci/Scrapling) (anti-bot bypass, stealth headless browsing, spiders). Requires `pip install "scrapling[ai]"`. |

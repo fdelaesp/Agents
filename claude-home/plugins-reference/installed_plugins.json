@@ -1,0 +1,115 @@
+{
+  "version": 2,
+  "plugins": {
+    "claude-md-management@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\claude-plugins-official\\claude-md-management\\1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-06-30T15:22:45.463Z",
+        "lastUpdated": "2026-06-30T15:22:45.463Z",
+        "gitCommitSha": "78497c524da3762865d47377357c30af5b50d522"
+      }
+    ],
+    "commit-commands@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\claude-plugins-official\\commit-commands\\unknown",
+        "version": "unknown",
+        "installedAt": "2026-06-30T15:22:57.120Z",
+        "lastUpdated": "2026-07-08T17:36:37.098Z",
+        "gitCommitSha": "78497c524da3762865d47377357c30af5b50d522"
+      }
+    ],
+    "caveman@caveman": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\caveman\\caveman\\0d95a81d35a9",
+        "version": "0d95a81d35a9",
+        "installedAt": "2026-07-08T17:13:39.594Z",
+        "lastUpdated": "2026-07-08T17:13:39.594Z",
+        "gitCommitSha": "0d95a81d35a9f2d123a5e9430d1cfc43d55f1bb0"
+      }
+    ],
+    "ponytail@ponytail": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\ponytail\\ponytail\\4.8.4",
+        "version": "4.8.4",
+        "installedAt": "2026-07-08T17:14:03.685Z",
+        "lastUpdated": "2026-07-08T17:14:03.685Z",
+        "gitCommitSha": "1b2760d384c44e573a9d8c7a729fac616e5c3a76"
+      }
+    ],
+    "andrej-karpathy-skills@karpathy-skills": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\karpathy-skills\\andrej-karpathy-skills\\1.0.0",
+        "version": "1.0.0",
+        "installedAt": "2026-07-08T17:14:52.067Z",
+        "lastUpdated": "2026-07-08T17:14:52.067Z",
+        "gitCommitSha": "2c606141936f1eeef17fa3043a72095b4765b9c2"
+      }
+    ],
+    "impeccable@impeccable": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\impeccable\\impeccable\\3.9.1",
+        "version": "3.9.1",
+        "installedAt": "2026-07-08T17:15:19.785Z",
+        "lastUpdated": "2026-07-08T17:15:19.785Z",
+        "gitCommitSha": "a5310c9cdae4df011ad9b56de807484250977e9a"
+      }
+    ],
+    "ui-ux-pro-max@ui-ux-pro-max-skill": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\ui-ux-pro-max-skill\\ui-ux-pro-max\\2.6.2",
+        "version": "2.6.2",
+        "installedAt": "2026-07-08T17:15:45.349Z",
+        "lastUpdated": "2026-07-08T17:15:45.349Z",
+        "gitCommitSha": "12b486b22e67f5d887962ef8351c1ac863bfaeb9"
+      }
+    ],
+    "firecrawl@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\claude-plugins-official\\firecrawl\\1.0.9",
+        "version": "1.0.9",
+        "installedAt": "2026-07-08T17:16:19.205Z",
+        "lastUpdated": "2026-07-08T17:16:19.205Z",
+        "gitCommitSha": "cf966ed24ff371434dc8f74e23b603b06ddad007"
+      }
+    ],
+    "brightdata-plugin@brightdata-plugins": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\brightdata-plugins\\brightdata-plugin\\1.8.0",
+        "version": "1.8.0",
+        "installedAt": "2026-07-08T17:16:37.069Z",
+        "lastUpdated": "2026-07-08T17:16:37.069Z",
+        "gitCommitSha": "e825f02fbcd7a89087fd1053a57ddcd45113370f"
+      }
+    ],
+    "cybersecurity-skills@anthropic-cybersecurity-skills": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\anthropic-cybersecurity-skills\\cybersecurity-skills\\1.3.0",
+        "version": "1.3.0",
+        "installedAt": "2026-07-08T17:17:24.004Z",
+        "lastUpdated": "2026-07-08T17:17:24.004Z",
+        "gitCommitSha": "673da1f3b0b7be34ffc9624ef3858fe45f1c3bed"
+      }
+    ],
+    "ecc@ecc": [
+      {
+        "scope": "user",
+        "installPath": "C:\\Users\\franc\\.claude\\plugins\\cache\\ecc\\ecc\\2.0.0",
+        "version": "2.0.0",
+        "installedAt": "2026-07-08T17:18:19.599Z",
+        "lastUpdated": "2026-07-08T17:18:19.599Z",
+        "gitCommitSha": "4130457d674d2180c5af2c5f634f3cae4cbc6c4f"
+      }
+    ]
+  }
+}

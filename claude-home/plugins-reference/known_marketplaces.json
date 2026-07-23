@@ -1,0 +1,74 @@
+{
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\claude-plugins-official",
+    "lastUpdated": "2026-07-08T17:36:36.203Z"
+  },
+  "caveman": {
+    "source": {
+      "source": "github",
+      "repo": "JuliusBrussee/caveman"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\caveman",
+    "lastUpdated": "2026-07-08T17:13:22.481Z"
+  },
+  "ponytail": {
+    "source": {
+      "source": "github",
+      "repo": "DietrichGebert/ponytail"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\ponytail",
+    "lastUpdated": "2026-07-08T17:14:00.334Z"
+  },
+  "karpathy-skills": {
+    "source": {
+      "source": "github",
+      "repo": "forrestchang/andrej-karpathy-skills"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\karpathy-skills",
+    "lastUpdated": "2026-07-08T17:14:45.201Z"
+  },
+  "impeccable": {
+    "source": {
+      "source": "github",
+      "repo": "pbakaus/impeccable"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\impeccable",
+    "lastUpdated": "2026-07-08T17:15:14.323Z"
+  },
+  "ui-ux-pro-max-skill": {
+    "source": {
+      "source": "github",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\ui-ux-pro-max-skill",
+    "lastUpdated": "2026-07-08T17:15:39.356Z"
+  },
+  "brightdata-plugins": {
+    "source": {
+      "source": "github",
+      "repo": "brightdata/skills"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\brightdata-plugins",
+    "lastUpdated": "2026-07-08T17:16:34.175Z"
+  },
+  "anthropic-cybersecurity-skills": {
+    "source": {
+      "source": "github",
+      "repo": "mukul975/Anthropic-Cybersecurity-Skills"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\anthropic-cybersecurity-skills",
+    "lastUpdated": "2026-07-08T17:17:09.558Z"
+  },
+  "ecc": {
+    "source": {
+      "source": "github",
+      "repo": "affaan-m/ECC"
+    },
+    "installLocation": "C:\\Users\\franc\\.claude\\plugins\\marketplaces\\ecc",
+    "lastUpdated": "2026-07-08T17:18:06.599Z"
+  }
+}

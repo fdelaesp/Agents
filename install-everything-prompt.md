@@ -9,8 +9,19 @@ errors, stop and show me the exact error instead of guessing a fix.
 
 Do these in order:
 
+## 0. Restore my settings + curated agents/skills (do this FIRST, outside the session)
+Before the plugin installs, run the restore script once to drop my `settings.json`
+(plugin manifest + statusline + theme), `CLAUDE.md`, and curated agents/commands/skills
+into `~/.claude/`:
+- Windows: `powershell -ExecutionPolicy Bypass -File claude-home\restore.ps1`
+- mac/linux/Git Bash: `bash claude-home/restore.sh`
+
+That restored `settings.json` already lists every marketplace + enabled plugin below in
+`extraKnownMarketplaces` / `enabledPlugins`, so recent Claude Code may auto-install them
+on next launch. The steps below are the explicit fallback — run them if any plugin is missing.
+
 ## 1. graphify
-Already installed — skip.
+Already installed — skip (restored by step 0 into `~/.claude/skills/graphify`).
 
 ## 2. caveman
 ```
@@ -42,11 +53,13 @@ Already installed — skip.
 /plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 ```
 
-## 7. firecrawl
-No new marketplace needed — it's already in the `claude-plugins-official`
+## 7. firecrawl + other official-marketplace plugins
+No new marketplace needed — these are all in the `claude-plugins-official`
 marketplace I have registered:
 ```
 /plugin install firecrawl@claude-plugins-official
+/plugin install claude-md-management@claude-plugins-official
+/plugin install commit-commands@claude-plugins-official
 ```
 Then ask me for a Firecrawl API key (or a self-hosted instance URL) and run
 `/firecrawl:setup` with it. If I don't have one handy, install the plugin
