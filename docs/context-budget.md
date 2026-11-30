@@ -16,6 +16,20 @@ Estimated with `claude-home/arsenal/measure_context.py` (name + description of e
 
 Project files come on top (cumpli ~9.2k, camp-sniper ~3.8k, ari.ai ~1.7k).
 
+## Measured on the real machine (2026-11-30, `/context`)
+
+| Session started in | Before | After |
+|---|---:|---:|
+| cumpli | 57.6k | 50.5k (-7.1k; custom agents 7.3k → 2.4k, messages 7.3k → 5.2k) |
+
+The table above is an upper bound: Claude Code caps the skill listing, so ECC's 278
+skills were already cut to <20 tokens each, and cybersecurity-skills was already
+disabled on that machine. Fixed costs this repo can't change: system tools ~17.5k,
+deferred tools ~25k, autocompact buffer ~33k (reserved, shows in the % bar).
+
+Remaining levers seen there: cumpli auto-memory `MEMORY.md` (~5.8k), global
+`~/.claude/CLAUDE.md` (~2.9k), claude-mem session-start context, brightdata (21 skills).
+
 ## How it works
 
 1. **Big packs off by default.** `settings.json` keeps ECC and cybersecurity-skills installed but disabled. Turn one on for a single project by copying `claude-home/profiles/*.settings.json` into that project's `.claude/settings.json`.

@@ -70,11 +70,11 @@ def owning_skill(path):
 
 
 def build(roots, out):
-    nodes = []
+    nodes, seen = [], set()
     for root in roots:
         for f in glob.glob(os.path.join(root, "**", "*.md"), recursive=True):
             fp = f.replace("\\", "/")
-            if any(s in fp for s in ("/node_modules/", "/.git/", "/test", "/i18n/", "/translations/")):
+            if any(s in fp for s in ("/node_modules/", "/.git/", "/test", "/i18n/", "/translations/", "/docs/", "/zh-", "/ja-", "/ko-")):
                 continue
             if os.path.basename(f).upper() in ("README.MD", "LICENSE.MD", "CHANGELOG.MD"):
                 continue
@@ -84,6 +84,9 @@ def build(roots, out):
                 name, desc, heads, links = parse(f)
             except OSError:
                 continue
+            if (name, desc[:120]) in seen:  # same skill vendored in several folders
+                continue
+            seen.add((name, desc[:120]))
             if f.endswith("SKILL.md"):
                 extra = [parse(r)[2] for r in glob.glob(os.path.join(os.path.dirname(f), "references", "**", "*.md"), recursive=True)]
                 heads += " " + " ".join(extra)[:1500]
@@ -158,6 +161,10 @@ def query(q, k, path, alpha=0.3):
 
 
 def main():
+    try:  # Windows consoles default to cp1252 and crash on non-Latin descriptions
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build"); b.add_argument("roots", nargs="*"); b.add_argument("--out", default=DEFAULT)
