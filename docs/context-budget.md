@@ -42,3 +42,19 @@ Remaining levers seen there: cumpli auto-memory `MEMORY.md` (~5.8k), global
 ```bash
 python ~/.claude/arsenal/measure_context.py --project path/to/repo
 ```
+
+## Levers, by what they save (from code.claude.com docs, 2026-11)
+
+| Lever | Saves | How |
+|---|---|---|
+| Plugins on demand | that plugin's skills + agents + hooks | keep only core plugins in `~/.claude/settings.json`; enable others per project in `.claude/settings.json` (`claude plugin details <name>` shows "Always-on" cost) |
+| `enabledPlugins` precedence | fixes "disabled but still loads" | user < project < local < `--settings` < managed; highest source naming the plugin wins (`claude plugin list` shows which) |
+| Hide rarely-used own skills | listing entry | `disable-model-invocation: true` in SKILL.md frontmatter: gone from context, still runs as `/name`; `skillOverrides` for non-plugin skills |
+| Remove unused built-in tools | that tool's schema | bare-name `permissions.deny` (e.g. `"NotebookEdit"`); scoped rules like `Bash(rm *)` only block calls |
+| Short global/project CLAUDE.md | its size, every session | keep a core; move detail to files read on demand. `@imports` do NOT save (they load with the parent); `.claude/rules/*.md` with `paths:` and subdirectory CLAUDE.md load only when matching files are read |
+| Auto-memory | up to 200 lines / 25KB of MEMORY.md | keep MEMORY.md an index of one-line pointers; topic files load on demand |
+| SessionStart hooks (claude-mem, caveman…) | their injected text | lower the injected amount in the plugin's own settings |
+| MCP tool search | MCP schemas | default deferred (names only); don't set `ENABLE_TOOL_SEARCH=false` |
+| Subagents | the main thread's context | heavy reading goes to an agent (haiku for lookups); only its summary returns |
+
+The autocompact buffer is a reserve for compaction, not context in use; `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` can only compact *earlier*.
