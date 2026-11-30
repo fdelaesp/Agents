@@ -14,28 +14,28 @@ Estimated with `claude-home/arsenal/measure_context.py` (name + description of e
 | claude-home (agents, skills, commands, CLAUDE.md) | ~1,050 | ~1,200 |
 | **Total** | **~148,500** | **~6,400** |
 
-Project files come on top (cumpli ~9.2k, camp-sniper ~3.8k, ari.ai ~1.7k).
+Project files (each repo's CLAUDE.md, skills, agents) come on top.
 
 ## Measured on the real machine (2026-11-30, `/context`)
 
 | Session started in | Before | After |
 |---|---:|---:|
-| cumpli | 57.6k | 50.5k after ECC off (-7.1k) → **49.1k** after round 2 |
+| work project | 57.6k | 50.5k after ECC off (-7.1k) → **49.1k** after round 2 |
 | home folder | 41.8k | **39.3k** |
 
-Round 2 = core-only plugins via agent-kit "slim" profile, global CLAUDE.md 9KB → 2.2KB,
-cumpli MEMORY.md 17.7KB → 5KB, claude-mem 30 → 10 observations. Cumpli 49.1k now:
+Round 2 = core-only plugins via a "slim" plugin profile, global CLAUDE.md 9KB → 2.2KB,
+project auto-memory MEMORY.md 17.7KB → 5KB, claude-mem 30 → 10 observations. The project session is 49.1k now:
 system prompt 2.9k + system tools 18.4k (fixed by Claude Code) + skills 9.9k (listing
 budget, stays ~full) + memory 8.4k (project CLAUDE.md 5.1k, MEMORY.md 2.4k) + messages
-4.6k + agents 2.6k. Note: agent-kit's SessionStart hook rewrites `enabledPlugins` from
-`~/.agent-kit/kit.json`, so change plugins there, not in settings.json.
+4.6k + agents 2.6k. Note: if a SessionStart hook manages `enabledPlugins` for you, change plugins
+in that tool's profile, not in settings.json, or the hook reverts it.
 
 The table above is an upper bound: Claude Code caps the skill listing, so ECC's 278
 skills were already cut to <20 tokens each, and cybersecurity-skills was already
 disabled on that machine. Fixed costs this repo can't change: system tools ~17.5k,
 deferred tools ~25k, autocompact buffer ~33k (reserved, shows in the % bar).
 
-Remaining levers seen there: cumpli auto-memory `MEMORY.md` (~5.8k), global
+Remaining levers seen there: project auto-memory `MEMORY.md` (~5.8k), global
 `~/.claude/CLAUDE.md` (~2.9k), claude-mem session-start context, brightdata (21 skills).
 
 ## How it works

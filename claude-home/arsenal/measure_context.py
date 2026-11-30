@@ -8,7 +8,7 @@ Counts what is always in context before you type:
 
 Usage:
   python tools/measure_context.py                      # ~/.claude only
-  python tools/measure_context.py --project ../cumpli  # plus a project
+  python tools/measure_context.py --project ../my-repo  # plus a project
   python tools/measure_context.py --dir ecc=/path/to/plugin  # any folder
 
 Tokens are estimated as chars / 3.7. Use `/context` inside Claude Code for the
