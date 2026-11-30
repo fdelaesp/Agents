@@ -9,8 +9,8 @@
     "ui-ux-pro-max@ui-ux-pro-max-skill": true,
     "firecrawl@claude-plugins-official": true,
     "brightdata-plugin@brightdata-plugins": true,
-    "cybersecurity-skills@anthropic-cybersecurity-skills": true,
-    "ecc@ecc": true
+    "cybersecurity-skills@anthropic-cybersecurity-skills": false,
+    "ecc@ecc": false
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
