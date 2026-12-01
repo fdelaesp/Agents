@@ -21,6 +21,20 @@ python ~/.claude/arsenal/arsenal_graph.py query "<the task in plain words>" -k 5
 - `no match` means none is needed: work without loading anything.
 - After installing or updating plugins: `python ~/.claude/arsenal/arsenal_graph.py build`.
 
+### Pointers you didn't ask for
+
+If the router hook is installed, a prompt may arrive with an `arsenal router` note listing
+`likely` and `maybe` nodes (skills, agents, memory notes, pre-compaction snapshots). These
+passed a permutation test against your past prompts with Holm correction:
+
+- **likely** (WHITE): open that file before working; it is significantly relevant.
+- **maybe** (GREY): undetermined, shown only because you used it before (precedent). Open it
+  only if the task actually touches it.
+- Nothing listed means nothing in the arsenal is needed: don't go looking.
+
+After compaction, a `snapshot` note points at the markdown saved just before it (original ask,
+later requests, files changed, task list). Read it when the summary lacks a detail.
+
 ## 2. Close calls: black, white, or grey
 
 When two options are near 50/50 (two designs, two fixes, two libraries, two
