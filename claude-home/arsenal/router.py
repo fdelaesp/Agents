@@ -52,6 +52,7 @@ SKIP_PARTS = ("/node_modules/", "/.git/", "/test", "/i18n/", "/translations/", "
 WIKI = re.compile(r"\[\[([^\]|#]+)")
 BUCKETS = (6, 12, 25)  # distinct-keyword edges: a prompt is compared only with prompts of similar length
 MDLINK = re.compile(r"\(([^)\s]+\.md)\)")
+MEMFILE = re.compile(r"[\\/]memory[\\/]([^\\/]+)\.md$", re.I)
 RELAY = re.compile(r"<(message|note|cited)\b[^>]*>(.*?)</\1>", re.S)
 
 
@@ -101,7 +102,8 @@ def mine(projects=os.path.join(HOME, "projects"), max_files=0):
             continue
         with fh:
             for line in fh:
-                is_call = '"tool_use"' in line and ('"Skill"' in line or '"Agent"' in line or '"Task"' in line)
+                is_call = '"tool_use"' in line and ('"Skill"' in line or '"Agent"' in line or '"Task"' in line
+                                                    or ('"Read"' in line and "memory" in line))
                 if not is_call and '"user"' not in line:
                     continue
                 try:
@@ -115,7 +117,11 @@ def mine(projects=os.path.join(HOME, "projects"), max_files=0):
                         if not isinstance(b, dict) or b.get("type") != "tool_use":
                             continue
                         inp = b.get("input") or {}
-                        t = inp.get("skill") if b.get("name") == "Skill" else inp.get("subagent_type")
+                        if b.get("name") == "Read":  # opening a memory note counts as using it
+                            m = MEMFILE.search(str(inp.get("file_path") or ""))
+                            t = m.group(1) if m and m.group(1).upper() != "MEMORY" else None
+                        else:
+                            t = inp.get("skill") if b.get("name") == "Skill" else inp.get("subagent_type")
                         if t:
                             t = str(t).split(":")[-1].strip().lstrip("/")
                             sessions[sid].add(t)
@@ -210,6 +216,10 @@ def build_graph(usage, train_only=False, with_usage=True, null_size=300, seed=7)
     by_name = collections.defaultdict(list)
     for n in nodes:
         by_name[n["name"].lower()].append(n["id"])
+        if n["kind"] == "memory":  # memory reads are logged by file name, which may differ from name:
+            stem_ = os.path.splitext(os.path.basename(n["path"]))[0].lower()
+            if stem_ != n["name"].lower():
+                by_name[stem_].append(n["id"])
 
     pairs = [p for p in usage["pairs"] if not (train_only and is_test(p["sid"]))]
     sessions = {s: t for s, t in usage["sessions"].items() if not (train_only and is_test(s))}
