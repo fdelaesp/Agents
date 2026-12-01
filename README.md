@@ -36,6 +36,8 @@ with `scope: user`, so they persist across every future session automatically.
 | Path | What it is |
 |---|---|
 | [`claude-home/`](claude-home) | **Portable snapshot of my `~/.claude`** — `settings.json` (plugin manifest, statusline, theme), `CLAUDE.md`, `agents/`, `commands/`, `skills/`, plus `restore.ps1`/`restore.sh` to copy it onto a new machine. Source of truth for settings. |
+| [`claude-home/arsenal/`](claude-home/arsenal) | Context tools: `router.py` (per-prompt context router: graph + personalized PageRank + Holm-tested WHITE/GREY/BLACK pointers, pre-compaction snapshots; install hooks with `install_router.py`), `arsenal_graph.py` (on-demand skill index), `greyzone.py` (Holm-corrected close-call rule), `measure_context.py` (what loads at start). See [`docs/context-budget.md`](docs/context-budget.md). |
+| [`claude-home/profiles/`](claude-home/profiles) | Per-project switches to turn the big ECC / cybersecurity packs back on where needed. |
 | [`install-everything-prompt.md`](install-everything-prompt.md) | Self-contained prompt — paste it into a fresh session to install everything below in one go. |
 | [`plugin-install-commands.md`](plugin-install-commands.md) | The same install commands as reference docs, with per-plugin notes on API keys and collisions. |
 | [`collected/scrapling-skill/`](collected/scrapling-skill) | Claude skill for web scraping via [Scrapling](https://github.com/D4Vinci/Scrapling) (anti-bot bypass, stealth headless browsing, spiders). Requires `pip install "scrapling[ai]"`. |

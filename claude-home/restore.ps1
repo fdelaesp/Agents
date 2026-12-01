@@ -11,7 +11,7 @@ $backup = Join-Path $dst "backups\restore-$stamp"
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
 
 # top-level files + directories to restore (plugins-reference and this script are NOT restored)
-$items = @('settings.json','CLAUDE.md','statusline-combo.ps1','agents','commands','skills')
+$items = @('settings.json','CLAUDE.md','statusline-combo.ps1','agents','commands','skills','arsenal')
 
 foreach ($item in $items) {
     $from = Join-Path $src $item
@@ -24,6 +24,9 @@ foreach ($item in $items) {
     Copy-Item $from $to -Recurse -Force
     Write-Host "restored $item"
 }
+
+# index every installed skill/agent (enabled or not) so they load on demand
+try { python (Join-Path $dst 'arsenal\arsenal_graph.py') build } catch { Write-Host "graph build skipped (no python)" }
 
 Write-Host ""
 Write-Host "Done. Overwritten files (if any) backed up to: $backup"
