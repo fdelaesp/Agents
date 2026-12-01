@@ -38,7 +38,7 @@ EVAL (python router.py eval)
 
 Standard library only. Files live in ~/.claude/arsenal/.
 """
-import argparse, bisect, collections, glob, json, math, os, random, re, sys, time, zlib
+import argparse, bisect, collections, glob, html, json, math, os, random, re, sys, time, zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arsenal_graph import words, parse, kind_of, owning_skill  # noqa: E402
@@ -52,6 +52,7 @@ SKIP_PARTS = ("/node_modules/", "/.git/", "/test", "/i18n/", "/translations/", "
 WIKI = re.compile(r"\[\[([^\]|#]+)")
 BUCKETS = (6, 12, 25)  # distinct-keyword edges: a prompt is compared only with prompts of similar length
 MDLINK = re.compile(r"\(([^)\s]+\.md)\)")
+RELAY = re.compile(r"<(message|note|cited)\b[^>]*>(.*?)</\1>", re.S)
 
 
 def slug(path):
@@ -76,9 +77,12 @@ def prompt_text(d):
     m = re.match(r"<command-name>/?([^<]+)</command-name>", c)
     if m:
         return "/" + m.group(1).strip()
-    if not c or c.startswith("<"):
+    if c.startswith("<"):  # relayed messages arrive wrapped (<message>, <note>, <cited>): keep their text
+        inner = [t for _, t in RELAY.findall(c)]
+        c = re.sub(r"<[^>]+>", " ", " ".join(inner)).strip()
+    if not c:
         return None
-    return c[:2000]
+    return re.sub(r"\s+", " ", html.unescape(c))[:2000]
 
 
 def mine(projects=os.path.join(HOME, "projects"), max_files=0):
@@ -171,7 +175,7 @@ def bucket(q):
     return sum(n > e for e in BUCKETS)
 
 
-def build_graph(usage, train_only=False, with_usage=True, null_size=200, seed=7):
+def build_graph(usage, train_only=False, with_usage=True, null_size=300, seed=7):
     files = collect(usage["slug_cwd"])
     nodes, key = [], {}
     for f, scope in files:
@@ -280,7 +284,7 @@ def build_graph(usage, train_only=False, with_usage=True, null_size=200, seed=7)
         adj[b][a] = adj[b].get(a, 0) + w
     for n in nodes:
         n["nbr"] = {str(j): round(w, 3) for j, w in adj[n["id"]].items()}
-    g = {"idf": idf, "avglen": sum(n["len"] for n in nodes) / N, "nodes": nodes, "null": {}, "R": {},
+    g = {"idf": idf, "avglen": sum(n["len"] for n in nodes) / N, "nodes": nodes, "null": {}, "max": {}, "R": {},
          "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "with_usage": with_usage}
     # null distribution: how high does each node score for a real prompt of similar length that did
     # NOT lead to using it? (prompts that led to a node are left out of that node's null)
@@ -288,10 +292,10 @@ def build_graph(usage, train_only=False, with_usage=True, null_size=200, seed=7)
     for p in pairs:
         needed[p["prompt"]].update(by_name.get(p["target"].lower(), []))
     rng = random.Random(seed)
-    pool = [p["prompt"] for p in usage["prompts"] if not (train_only and is_test(p["sid"]))]
+    pool = [(p["prompt"], p["cwd"]) for p in usage["prompts"] if not (train_only and is_test(p["sid"]))]
     by_b = collections.defaultdict(list)
     for q in pool:
-        by_b[bucket(q)].append(q)
+        by_b[bucket(q[0])].append(q)
     vocab = sorted(idf)
     weights = [df[w] for w in vocab]  # common words come up more, like in real prompts
     for b in range(len(BUCKETS) + 1):
@@ -299,15 +303,20 @@ def build_graph(usage, train_only=False, with_usage=True, null_size=200, seed=7)
         if len(qs) < 50:  # too few real prompts this long: random keyword queries of that length
             lo = (0,) + BUCKETS
             n = min(len(vocab), lo[b] + 3)
-            qs = [" ".join(rng.choices(vocab, weights, k=n)) for _ in range(null_size)] if vocab else []
+            qs = [(" ".join(rng.choices(vocab, weights, k=n)), "") for _ in range(null_size)] if vocab else []
         qs = rng.sample(qs, min(null_size, len(qs)))
-        null = collections.defaultdict(list)
-        for q in qs:
+        null, top = collections.defaultdict(list), []
+        for q, cwd in qs:
             skip = needed.get(q, ())
-            for i, sc in score(g, q).items():
+            sc = score(g, q, slug(cwd) if cwd else None)
+            for i, v in sc.items():
                 if i not in skip:
-                    null[i].append(sc)
-        g["null"][str(b)] = {str(i): sorted(v) for i, v in null.items()}
+                    null[i].append(v)
+            if not skip:  # prompts that needed nothing: the strongest score they still produce
+                top.append(max(sc.values(), default=0.0))
+        cap = max(20, len(qs) // 10)  # only the upper tail matters for a p-value below alpha
+        g["null"][str(b)] = {str(i): sorted(v)[-cap:] for i, v in null.items()}
+        g["max"][str(b)] = sorted(top)
         g["R"][str(b)] = len(qs)
     return g
 
@@ -329,7 +338,7 @@ def bm25(g, qw):
     return seeds
 
 
-def ppr(g, seeds, alpha=0.5, eps=1e-4):
+def ppr(g, seeds, alpha=0.3, eps=1e-4):
     """Personalized PageRank by local push: only the seeds' neighbourhood is touched."""
     nodes = g["nodes"]
     p, r = collections.defaultdict(float), collections.defaultdict(float, seeds)
@@ -370,13 +379,20 @@ def score(g, q, scope=None, v1=False):
             t = sum(nb.values()) or 1
             for j, w in nb.items():
                 out[int(j)] = out.get(int(j), 0) + 0.3 * s * w / t
-    else:
-        out = ppr(g, seeds)
-        for i in out:
-            out[i] *= 1 + 0.15 * math.log1p(g["nodes"][i]["uses"])
-    if scope is not None:
-        out = {i: s for i, s in out.items() if in_scope(g["nodes"][i], scope)}
-    return out
+        if scope is not None:
+            out = {i: s for i, s in out.items() if in_scope(g["nodes"][i], scope)}
+        return out
+    out = ppr(g, seeds)
+    res = {}
+    for i, s in out.items():
+        n = g["nodes"][i]
+        if n["kind"] == "doc" or (scope is not None and not in_scope(n, scope)):
+            continue  # plugin docs only carry edges; nodes of other projects never apply here
+        s *= 1 + 0.3 * math.log1p(n["uses"])  # prior: what you actually use
+        if scope is not None and n["scopes"] is not None:
+            s *= 1.5  # this project's own agents, skills and memory come first
+        res[i] = s
+    return res
 
 
 def in_scope(n, cwd_slug):
@@ -384,15 +400,24 @@ def in_scope(n, cwd_slug):
 
 
 def label(g, scores, b=0, k=5, alpha=0.05):
-    """Permutation p-value per candidate, Holm step-down -> WHITE / GREY / BLACK."""
+    """Two permutation tests per candidate, then Holm step-down -> WHITE / GREY / BLACK.
+
+    node test: is this score unusual for THIS node, given prompts that didn't need it?
+    maxT test: is it higher than the best score ANY node reaches on prompts that needed nothing?
+               (Westfall-Young max statistic: stops rare nodes passing on one stray keyword)
+    The p-value is the larger of the two (intersection-union test), so both must hold.
+    """
     top = sorted(scores.items(), key=lambda x: -x[1])[:k]
     R = g["R"].get(str(b)) or 1
     nb = g["null"].get(str(b), {})
+    mx = g.get("max", {}).get(str(b), [])
     res = []
     for i, s in top:
         null = nb.get(str(i), [])
         ge = len(null) - bisect.bisect_left(null, s)  # null prompts scoring >= s (zeros never do)
-        res.append([i, s, (1 + ge) / (R + 1), "BLACK"])
+        p_node = (1 + ge) / (R + 1)
+        p_max = (1 + len(mx) - bisect.bisect_left(mx, s)) / (len(mx) + 1) if mx else p_node
+        res.append([i, s, max(p_node, p_max), "BLACK"])
     m = len(res)
     for rank, row in enumerate(sorted(res, key=lambda x: x[2])):
         if row[2] <= alpha / (m - rank):
@@ -403,6 +428,13 @@ def label(g, scores, b=0, k=5, alpha=0.05):
         if row[3] == "BLACK" and row[2] <= alpha:
             row[3] = "GREY"
     return res
+
+
+def shown_rows(g, rows):
+    """What the hook prints: up to 3 WHITE, plus up to 2 GREY settled by precedent (used before)."""
+    white = [r for r in rows if r[3] == "WHITE"][:3]
+    grey = [r for r in rows if r[3] == "GREY" and g["nodes"][r[0]]["uses"] > 0][:2]
+    return white + grey
 
 
 def load(path=GRAPH):
@@ -437,19 +469,16 @@ def cmd_hook():
     os.makedirs(STATE, exist_ok=True)
     st_path = os.path.join(STATE, re.sub(r"[^\w-]", "", sid) + ".json")
     seen = set(json.load(open(st_path))) if os.path.exists(st_path) else set()
-    rows = [r for r in route(g, prompt, d.get("cwd")) if r[3] != "BLACK" and r[0] not in seen]
-    white = [r for r in rows if r[3] == "WHITE"][:3]
-    # a GREY node is undetermined; settle it by precedent: mention it only if you have used it before
-    grey = [r for r in rows if r[3] == "GREY" and g["nodes"][r[0]]["uses"] > 0][:2]
-    if not white and not grey:
+    # a GREY node is undetermined; it is settled by precedent: shown only if you have used it before
+    rows = [r for r in shown_rows(g, route(g, prompt, d.get("cwd"))) if r[0] not in seen]
+    if not rows:
         return
     lines = ["arsenal router (Holm-tested against your past prompts; open only what the task needs):"]
-    for tag, rs in (("likely", white), ("maybe", grey)):
-        for i, s, p, _ in rs:
-            n = g["nodes"][i]
-            lines.append(f"- {tag}: [{n['kind']}] {n['name']} :: {n['path']}")
+    for i, s, p, lab in rows:
+        n = g["nodes"][i]
+        lines.append(f"- {'likely' if lab == 'WHITE' else 'maybe'}: [{n['kind']}] {n['name']} :: {n['path']}")
     emit("UserPromptSubmit", "\n".join(lines))
-    json.dump(sorted(seen | {r[0] for r in white + grey}), open(st_path, "w"))
+    json.dump(sorted(seen | {r[0] for r in rows}), open(st_path, "w"))
     for f in glob.glob(os.path.join(STATE, "*.json")):  # forget sessions older than a week
         if time.time() - os.path.getmtime(f) > 7 * 86400:
             try:
@@ -460,12 +489,19 @@ def cmd_hook():
 
 def snapshot(transcript, cwd, sid, trigger=""):
     prompts, edits, cmds, used, todos, last = [], collections.OrderedDict(), [], [], None, ""
+    pending = {}  # tool_use id -> file path, counted once its result comes back without an error
     with open(transcript, encoding="utf-8", errors="ignore") as fh:
         for line in fh:
             try:
                 d = json.loads(line)
             except ValueError:
                 continue
+            if d.get("type") == "user" and isinstance((d.get("message") or {}).get("content"), list):
+                for b in d["message"]["content"]:
+                    if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id") in pending:
+                        f = pending.pop(b["tool_use_id"])
+                        if not b.get("is_error"):
+                            edits[f] = edits.get(f, 0) + 1
             p = prompt_text(d)
             if p:
                 if not p.startswith("This session is being continued from a previous conversation"):
@@ -482,7 +518,7 @@ def snapshot(transcript, cwd, sid, trigger=""):
                     continue
                 nm, inp = b.get("name"), b.get("input") or {}
                 if nm in ("Edit", "Write", "MultiEdit", "NotebookEdit") and inp.get("file_path"):
-                    edits[inp["file_path"]] = edits.get(inp["file_path"], 0) + 1
+                    pending[b.get("id")] = inp["file_path"]
                 elif nm in ("Bash", "PowerShell") and inp.get("command"):
                     cmds.append(inp["command"].strip().splitlines()[0][:160])
                 elif nm in ("Skill", "Agent", "Task"):
@@ -600,7 +636,7 @@ def cmd_eval(a):
     print(f"test pairs: {len(test)} (another {missing} name a skill/agent that is not on disk any more)")
     methods = {"v1 keyword+1hop": (lex, True), "v2 topology (PPR)": (lex, False), "v2 + usage stats": (full, False)}
     ranks = {m: [] for m in methods}
-    white_hit = grey_hit = 0
+    white_hit = grey_hit = fired_t = right_t = 0
     for p in test:
         sc_slug = slug(p["cwd"])
         for m, (g, v1) in methods.items():
@@ -610,9 +646,13 @@ def cmd_eval(a):
             r = next((k + 1 for k, i in enumerate(order[:50]) if i in tgt), None)
             ranks[m].append(r)
             if m == "v2 + usage stats":
-                lab = {i: l for i, _, _, l in label(g, sc, bucket(p["prompt"]))}
+                rows = label(g, sc, bucket(p["prompt"]))
+                lab = {i: l for i, _, _, l in rows}
                 white_hit += any(lab.get(i) == "WHITE" for i in tgt)
                 grey_hit += any(lab.get(i) == "GREY" for i in tgt)
+                shown = shown_rows(g, rows)
+                fired_t += bool(shown)
+                right_t += bool(shown) and any(r[0] in tgt for r in shown)
     n = len(test) or 1
     print(f"\n{'method':22s} {'hit@1':>6s} {'hit@3':>6s} {'MRR':>6s}")
     hit3 = {}
@@ -634,17 +674,18 @@ def cmd_eval(a):
     for (x, y), (b, c, p), r in zip(pairs_cmp, ps, rej):
         lab = ("WHITE" if b > c else "BLACK") if r else "GREY"
         print(f"  {lab:5s} {x} vs {y}: wins {b}, losses {c}, p={p:.4g}")
-    print(f"\ngate on test pairs: the used skill was WHITE {white_hit / n:.1%}, GREY {grey_hit / n:.1%}")
-    no_call = [p for p in u["prompts"] if is_test(p["sid"])][:400]
+    print(f"\ngate on test pairs: the used skill was WHITE {white_hit / n:.1%}, GREY {grey_hit / n:.1%}; "
+          f"the hook fired on {fired_t / n:.0%} of them and was right {right_t / max(fired_t, 1):.0%} of those times")
+    asked = {p["prompt"] for p in u["pairs"]}
+    no_call = [p for p in u["prompts"] if is_test(p["sid"]) and p["prompt"] not in asked][:400]
     fired, chars = 0, 0
     for p in no_call:
-        rows = [r for r in label(full, score(full, p["prompt"], slug(p["cwd"])), bucket(p["prompt"]))
-                if r[3] == "WHITE" or (r[3] == "GREY" and full["nodes"][r[0]]["uses"] > 0)]
+        rows = shown_rows(full, label(full, score(full, p["prompt"], slug(p["cwd"])), bucket(p["prompt"])))
         if rows:
             fired += 1
             chars += sum(len(full["nodes"][i]["path"]) + len(full["nodes"][i]["name"]) + 20 for i, *_ in rows[:5])
     m = len(no_call) or 1
-    print(f"cost: fires on {fired / m:.0%} of prompts, about {chars / m / 3.7:.0f} tokens per prompt on average")
+    print(f"cost on prompts that used no skill/agent: fires on {fired / m:.0%}, about {chars / m / 3.7:.0f} tokens per prompt")
     print(f"({time.time() - t0:.0f}s)")
 
 
@@ -658,9 +699,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build"); b.add_argument("--out", default=GRAPH); b.add_argument("--max-files", type=int, default=0)
-    b.add_argument("--null", type=int, default=200)
+    b.add_argument("--null", type=int, default=300)
     q = sub.add_parser("query"); q.add_argument("text"); q.add_argument("--cwd"); q.add_argument("-k", type=int, default=5)
-    e = sub.add_parser("eval"); e.add_argument("--max-files", type=int, default=0); e.add_argument("--null", type=int, default=150)
+    e = sub.add_parser("eval"); e.add_argument("--max-files", type=int, default=0); e.add_argument("--null", type=int, default=300)
     b.add_argument("--unlock", action="store_true", help=argparse.SUPPRESS)
     for h in ("hook", "precompact", "restore", "refresh"):
         sub.add_parser(h)
